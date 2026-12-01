@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace TwigIncludeDir;
 
 use Twig\Error\SyntaxError;
+use Twig\Node\Expression\AbstractExpression;
 use Twig\Node\Node;
 use Twig\Token;
 use Twig\TokenParser\AbstractTokenParser;
@@ -27,7 +28,7 @@ class IncludeDirTokenParser extends AbstractTokenParser
      */
     public function parse(Token $token): Node
     {
-        $expr = $this->parser->getExpressionParser()->parseExpression();
+        $expr = $this->parseExpression();
 
         list($recursive, $variables, $only) = $this->parseArguments();
 
@@ -57,7 +58,7 @@ class IncludeDirTokenParser extends AbstractTokenParser
 
         $variables = null;
         if ($stream->nextIf(Token::NAME_TYPE, 'with')) {
-            $variables = $this->parser->getExpressionParser()->parseExpression();
+            $variables = $this->parseExpression();
         }
 
         $only = false;
@@ -68,6 +69,17 @@ class IncludeDirTokenParser extends AbstractTokenParser
         $stream->expect(Token::BLOCK_END_TYPE);
 
         return array($recursive, $variables, $only);
+    }
+
+    /**
+     * @throws SyntaxError
+     */
+    private function parseExpression(): AbstractExpression
+    {
+        // Twig 3.21 deprecated the expression parser in favour of a method of the parser
+        return method_exists($this->parser, 'parseExpression')
+            ? $this->parser->parseExpression()
+            : $this->parser->getExpressionParser()->parseExpression();
     }
 
     /**
