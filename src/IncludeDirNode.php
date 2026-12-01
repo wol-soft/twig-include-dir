@@ -8,6 +8,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RecursiveRegexIterator;
 use RegexIterator;
+use Twig\Attribute\YieldReady;
 use Twig\Compiler;
 use Twig\Error\LoaderError;
 use Twig\Loader\FilesystemLoader;
@@ -22,6 +23,7 @@ use Twig\Node\NodeOutputInterface;
  *
  * @package TwigIncludeDir
  */
+#[YieldReady]
 class IncludeDirNode extends Node implements NodeOutputInterface
 {
     public function __construct(
@@ -37,15 +39,21 @@ class IncludeDirNode extends Node implements NodeOutputInterface
             $nodes['variables'] = $variables;
         }
 
-        parent::__construct(
+        $arguments = [
             $nodes,
             [
                 'recursive' => $recursive,
                 'only' => $only
             ],
             $lineno,
-            $tag
-        );
+        ];
+
+        // since Twig 3.12 the parser sets the tag itself and passing it is deprecated
+        if (!method_exists(Node::class, 'setNodeTag')) {
+            $arguments[] = $tag;
+        }
+
+        parent::__construct(...$arguments);
     }
 
     /**
